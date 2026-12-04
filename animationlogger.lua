@@ -46,7 +46,9 @@ const function createInstance(class,properties)
 	for i,v in properties do
 		if i ~= 'Parent' then instance[i] = v end
 	end
-	if const parent = properties.Parent then instance.Parent = parent end
+	--if const parent = properties.Parent then instance.Parent = parent end
+	const parent = properties.Parent
+	if parent then instance.Parent = parent end
 	return instance
 end
 
@@ -68,9 +70,18 @@ end
 if inStudio then
 	notify('Serializer',"Unable to load in Studio",'blue')
 else
-	Serializer = loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/misc/serializer.lua"))()
-	serializerStatus,serializerError = Serializer.Init()
-	if const check = serializerStatus and 'Successfully initiated' or (serializerError and not serializerStatus) and serializerError or nil then notify('Serializer',check,'blue') end
+	const loadingStatus,loadingError = pcall(function()
+		Serializer = loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/misc/serializer.lua"))()
+	end)
+	Serializer = loadingStatus and Serializer or nil
+	if loadingStatus and Serializer then
+		serializerStatus,serializerError = Serializer.Init()
+		--if const check = serializerStatus and 'Successfully initiated' or (serializerError and not serializerStatus) and serializerError or nil then notify('Serializer',check,'blue') end
+		const check = serializerStatus and 'Successfully initiated' or (serializerError and not serializerStatus) and serializerError or nil
+		if check then notify('Serializer',check,'blue') end
+	elseif loadingError and not loadingStatus then
+		error('Serializer loading failed:',loadingError)
+	end
 end
 
 do -- reload AL
@@ -205,7 +216,9 @@ do -- misc
 		paused = false
 		pauseAnimation.Text = 'Pause'
 		timeSliderDragDetector.Enabled = false
-		if const animationTrack = animationInstance:GetTrackByAnimationId(`rbxassetid://{miscInfoId.Text}`) then animationTrack:Stop() end
+		--if const animationTrack = animationInstance:GetTrackByAnimationId(`rbxassetid://{miscInfoId.Text}`) then animationTrack:Stop() end
+		const animationTrack = animationInstance:GetTrackByAnimationId(`rbxassetid://{miscInfoId.Text}`)
+		if animationTrack then animationTrack:Stop() end
 		task.wait()
 		timeSlider.Position = UDim2.new(0,7,.5,0)
 		timeSliderCounter.Text = '0s'
@@ -262,9 +275,13 @@ do -- misc
 			speedSliderCounter.Text = `{speed}x`
 			timeSliderDragDetector.Enabled = speed ~= 0 and paused
 			if paused then return end
-			if const animationInstance = getAnimationInstance() then
+			--[[if const animationInstance = getAnimationInstance() then
 				if const animationTrack = animationInstance:GetTrackByAnimationId(`rbxassetid://{miscInfoId.Text}`) then animationTrack:AdjustSpeed(speed) end
-			end
+			end]]
+			const animationInstance = getAnimationInstance()
+			if not animationInstance then return end
+			const animationTrack:AnimationTrack? = animationInstance:GetTrackByAnimationId(`rbxassetid://{miscInfoId.Text}`)
+			if animationTrack then animationTrack:AdjustSpeed(speed) end
 		end
 		speedSliderDragDetector.DragContinue:Connect(onDragContinue)
 	end
